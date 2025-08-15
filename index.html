@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BTC/USDT Live Advanced Chart</title>
+<style>
+    body {
+        background: #111;
+        color: #fff;
+        font-family: Arial, sans-serif;
+        margin: 0;
+        padding: 0;
+    }
+    header {
+        text-align: center;
+        padding: 10px;
+    }
+    header h1 {
+        margin: 0;
+        font-size: 1.8em;
+    }
+    #price {
+        font-size: 1.5em;
+        font-weight: bold;
+    }
+    #countdown {
+        font-size: 1.2em;
+        margin-top: 5px;
+        color: #ffcc00;
+    }
+    #chart-container {
+        height: 60vh;
+        width: 100%;
+    }
+    iframe {
+        border: none;
+        width: 100%;
+        height: 100%;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+    }
+    th, td {
+        padding: 8px;
+        text-align: center;
+    }
+    th {
+        background: #222;
+    }
+    tr:nth-child(even) {
+        background: #181818;
+    }
+    .green {
+        color: #00ff00;
+    }
+    .red {
+        color: #ff0000;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>BTC/USDT Live</h1>
+    <div id="price">$0.00</div>
+    <div id="countdown">Candle baru dalam: --:--</div>
+</header>
+
+<div id="chart-container">
+    <iframe src="https://www.tradingview.com/chart/?symbol=BINANCE:BTCUSDT&interval=1&theme=dark" allowfullscreen></iframe>
+</div>
+
+<h2 style="text-align:center; margin-top:10px;">Trade History (30 Transaksi Terakhir)</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Price</th>
+            <th>Qty</th>
+            <th>Time</th>
+        </tr>
+    </thead>
+    <tbody id="trade-history">
+        <tr><td colspan="3">Loading...</td></tr>
+    </tbody>
+</table>
+
+<script>
+// Update harga real-time
+async function fetchPrice() {
+    try {
+        let res = await fetch("https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT");
+        let data = await res.json();
+        document.getElementById("price").textContent = "$" + parseFloat(data.price).toLocaleString();
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+// Ambil trade history
+async function fetchTrades() {
+    try {
+        let res = await fetch("https://api.binance.com/api/v3/trades?symbol=BTCUSDT&limit=30");
+        let data = await res.json();
+        let rows = "";
+        data.forEach(trade => {
+            let price = parseFloat(trade.price);
+            let qty = parseFloat(trade.qty);
+            let time = new Date(trade.time).toLocaleTimeString();
+            rows += `<tr>
+                <td class="${trade.isBuyerMaker ? 'red' : 'green'}">${price}</td>
+                <td>${qty}</td>
+                <td>${time}</td>
+            </tr>`;
+        });
+        document.getElementById("trade-history").innerHTML = rows;
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+// Countdown candle
+function updateCountdown() {
+    let now = new Date();
+    let seconds = now.getSeconds();
+    let remaining = 60 - seconds;
+    let display = remaining < 10 ? `0${remaining}` : remaining;
+    document.getElementById("countdown").textContent = `Candle baru dalam: 00:${display}`;
+}
+
+// Jalankan update
+setInterval(fetchPrice, 2000);
+setInterval(fetchTrades, 3000);
+setInterval(updateCountdown, 1000);
+fetchPrice();
+fetchTrades();
+updateCountdown();
+</script>
+
+</body>
+</html>
